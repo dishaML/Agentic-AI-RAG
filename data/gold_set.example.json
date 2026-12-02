@@ -1,0 +1,9 @@
+[
+  {
+    "id": "example-001",
+    "question": "What is supervised learning?",
+    "answer": "Supervised learning trains a model using labeled examples.",
+    "contexts": ["Supervised learning is a machine learning approach that trains models using labeled examples."],
+    "reference_answer": "Supervised learning trains a model using labeled examples."
+  }
+]
