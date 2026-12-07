@@ -1,41 +1,22 @@
-from pathlib import Path
-import sys
+"""Non-destructive local retrieval smoke test. Uses no NVIDIA requests."""
+import uuid
+from src.retrieval import chroma_client, index_chunks, hybrid_search
 
-# Allow this script to be run directly as well as with `python -m src.test_retrieval`.
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
-
-from src.ingestion import ingest_document
-from src.chunking import fixed_chunking
-from src.retrieval import index_chunks, hybrid_search, reset_collection
 
 def main():
-    # 1. Ingest the document
-    print("Ingesting PDF...")
-    pdf_path = PROJECT_ROOT / "data" / "uploads" / "test.pdf"
-    pages = ingest_document(str(pdf_path))
-
-    # 2. Chunk the document
-    print("Chunking...")
-    chunks = fixed_chunking(pages)
-
-    # 3. Index into ChromaDB
-    print("Indexing chunks...")
-    reset_collection()
-    index_chunks(chunks)
-
-    # 4. Test Hybrid Search
-    query = "What is this document about?"
-    print(f"\nSearching for: '{query}'")
-    results = hybrid_search(query, chunks)
-
-    # 5. Print Results
-    print("\n--- TOP RETRIEVED CHUNKS ---")
-    for r in results:
-        text_preview = r['text'][:100].replace('\n', ' ')  # replace newlines for clean output
-        print(f"[Page {r['page']}] Score: {r['rerank_score']:.4f}")
-        print(f"Preview: {text_preview}...")
-        print("-" * 40)
+    name = "smoke_" + uuid.uuid4().hex
+    chunks = [
+        {"source":"synthetic.pdf","page":1,"text":"The coastal laboratory counts 37 sensors.","chunk_type":"fixed"},
+        {"source":"synthetic.pdf","page":2,"text":"The art seminar studies classical portraits.","chunk_type":"fixed"},
+    ]
+    try:
+        index_chunks(chunks, name)
+        results = hybrid_search("How many sensors does the coastal laboratory count?", chunks, name)
+        assert results and results[0]["page"] == 1, results
+        print("PASS: correct top passage:", results[0]["text"])
+    finally:
+        if name in {c.name for c in chroma_client.list_collections()}:
+            chroma_client.delete_collection(name)
 
 
 if __name__ == "__main__":

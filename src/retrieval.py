@@ -1,6 +1,5 @@
 import chromadb
 from chromadb.config import Settings
-from sentence_transformers import SentenceTransformer, CrossEncoder
 from rank_bm25 import BM25Okapi
 from src.config import CHROMA_DIR, EMBEDDING_MODEL_NAME, RERANKER_MODEL_NAME, TOP_K_RETRIEVAL, TOP_K_RERANK
 import hashlib
@@ -13,12 +12,14 @@ reranker = None
 def get_embedder():
     global embedder
     if embedder is None:
+        from sentence_transformers import SentenceTransformer
         embedder = SentenceTransformer(EMBEDDING_MODEL_NAME)
     return embedder
 
 def get_reranker():
     global reranker
     if reranker is None:
+        from sentence_transformers import CrossEncoder
         reranker = CrossEncoder(RERANKER_MODEL_NAME)
     return reranker
 
@@ -30,6 +31,10 @@ chroma_client = chromadb.PersistentClient(
 
 def get_or_create_collection(name="academic_docs"):
     return chroma_client.get_or_create_collection(name=name)
+
+def load_chunks(name):
+    rows = get_or_create_collection(name).get(include=["documents", "metadatas"])
+    return [dict(meta, text=text) for meta, text in zip(rows["metadatas"], rows["documents"])]
 
 def reset_collection(name="academic_docs"):
     """Delete and recreate a collection."""

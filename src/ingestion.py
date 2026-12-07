@@ -1,27 +1,22 @@
-import PyPDF2
 from pptx import Presentation
 from pathlib import Path
 from typing import Dict, List
 
 def extract_text_from_pdf(file_path: str) -> List[Dict]:
-    """Extracts text page by page from a PDF."""
+    """Extract digital text, scanned-page OCR and table rows through one pipeline."""
+    from src.pdf_evidence import extract_pdf
+    rows = extract_pdf(Path(file_path).read_bytes(), ocr=True)
     chunks = []
-    with open(file_path, "rb") as f:
-        reader = PyPDF2.PdfReader(f)
-        if reader.is_encrypted:
-            try:
-                reader.decrypt("")
-            except Exception as exc:
-                raise ValueError("Encrypted PDF could not be opened") from exc
-        for page_num, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
-            if text and text.strip():
-                chunks.append({
-                    "text": text.strip(),
-                    "source": Path(file_path).name,
-                    "page": page_num
-                })
+    for row in rows:
+        text = row["text"].strip()
+        for table in row["tables"]:
+            lines = [" | ".join(str(cell or "").strip() for cell in cells) for cells in table]
+            if lines:
+                text += "\n\nTable:\n" + "\n".join(lines)
+        if text.strip():
+            chunks.append({"text": text.strip(), "source": Path(file_path).name, "page": row["page"]})
     return chunks
+
 
 def extract_text_from_pptx(file_path: str):
     """Extracts text slide by slide from a PPTX."""

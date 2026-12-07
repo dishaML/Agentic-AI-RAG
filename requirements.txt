@@ -35,3 +35,4 @@ python-multipart==0.0.9
 
 # ── Testing ──────────────────────────────────────
 pytest==8.3.3
+pymupdf==2.2

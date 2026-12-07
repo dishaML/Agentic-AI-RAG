@@ -5,7 +5,7 @@ from pathlib import Path
 # Finds the root directory of the project automatically
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-DATA_DIR = BASE_DIR / "data"
+DATA_DIR = Path(os.getenv("RAG_DATA_DIR", BASE_DIR / "data"))
 UPLOAD_DIR = DATA_DIR / "uploads"
 CHROMA_DIR = DATA_DIR / "chroma_db"
 
@@ -29,7 +29,4 @@ TOP_K_RETRIEVAL = int(os.getenv("TOP_K_RETRIEVAL", "10"))
 TOP_K_RERANK = int(os.getenv("TOP_K_RERANK", "3"))
 COLLECTION_NAME = os.getenv("CHROMA_COLLECTION", "academic_docs")
 
-# Local Ollama defaults. Set OLLAMA_API_URL and OLLAMA_MODEL for another model.
-OLLAMA_API_URL = os.getenv("OLLAMA_API_URL", "http://localhost:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")
 LLM_TIMEOUT_SECONDS = int(os.getenv("LLM_TIMEOUT_SECONDS", "120"))

@@ -4,12 +4,12 @@ from src.llm import chat
 from src.retrieval import hybrid_search
 
 
-def rewrite_query(question):
+def rewrite_query(question, chat_fn=None):
     prompt = (
         "Rewrite the question as a concise standalone retrieval query. "
         "Preserve its key entities and return only the rewritten query."
     )
-    rewritten = chat([
+    rewritten = (chat_fn or chat)([
         {"role": "system", "content": prompt},
         {"role": "user", "content": question}
     ], temperature=0)
@@ -23,7 +23,7 @@ def build_context(results):
     )
 
 
-def answer_question(question, chunks, collection_name="academic_docs", enable_rewriting=True, enable_multihop=True):
+def answer_question(question, chunks, collection_name="academic_docs", enable_rewriting=True, enable_multihop=True, chat_fn=None):
     question_type = classify_question(question)
     routing = get_routing_strategy(question_type)
     if question_type == "out_of_scope":
@@ -35,7 +35,8 @@ def answer_question(question, chunks, collection_name="academic_docs", enable_re
             "retrieval_attempted": False,
         }
 
-    rewritten = rewrite_query(question) if enable_rewriting else question
+    call = chat_fn or chat
+    rewritten = rewrite_query(question, call) if enable_rewriting else question
     results = hybrid_search(
         rewritten,
         chunks,
@@ -46,7 +47,7 @@ def answer_question(question, chunks, collection_name="academic_docs", enable_re
     )
 
     if enable_multihop and len(results) >= 2:
-        followup = chat([
+        followup = call([
             {"role": "system", "content": "Based on the question and retrieved evidence, write one useful follow-up retrieval query. Return only the query."},
             {"role": "user", "content": f"Question: {question}\nEvidence: {build_context(results)}"}
         ], temperature=0)
@@ -79,21 +80,21 @@ def answer_question(question, chunks, collection_name="academic_docs", enable_re
         "If the context is insufficient, say that it is insufficient. "
         "Do not use outside knowledge or invent citations."
     )
-    answer = chat([
+    answer = call([
         {"role": "system", "content": system},
         {"role": "user", "content": f"Question: {question}\n\nContext:\n{context}"}
     ])
 
-    selfcheck = chat([
+    selfcheck = call([
         {"role": "system", "content": "Return valid JSON only with keys supported and reason. supported is true only if every factual claim is directly supported by the context."},
         {"role": "user", "content": f"Context:\n{context}\n\nAnswer:\n{answer}"}
     ], temperature=0)
     try:
         check = json.loads(selfcheck)
     except json.JSONDecodeError:
-        check = {"supported": True, "reason": "The model did not return a parsable self-check."}
+        check = {"supported": False, "reason": "The model did not return a parsable self-check."}
 
-    if not check.get("supported", True):
+    if not isinstance(check, dict) or check.get("supported") is not True:
         answer = (
             "I could not verify a complete answer from the uploaded documents. "
             "Relevant evidence: " + context[:2000]
