@@ -18,7 +18,7 @@ In another terminal:
 
 Open http://127.0.0.1:8501 for the UI or http://127.0.0.1:8000/docs for API docs. Stop each server with Ctrl+C. UI sessions use their own document collection; the API/CLI share a persistent collection. The demo creates an isolated temporary database and synthetic documents; it requires the NVIDIA key and makes live requests. No Ollama installation is used.
 
-## Configuration
+## Configuration/Setup
 NVIDIA_MODEL defaults to nvidia/nemotron-3-ultra-550b-a55b. RAG_DATA_DIR selects the local index directory. EMBEDDING_MODEL_NAME and RERANKER_MODEL_NAME accept local directories or Hugging Face identifiers. LLM_TIMEOUT_SECONDS controls per-request read timeout. API uploads are limited to 20 MiB. Bind locally; this is not an authenticated multi-user service.
 
 ## Evaluation
